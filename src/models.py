@@ -33,7 +33,7 @@ class DatasetModel(BaseModel):
 
 
 class SearchRequest(BaseModel):
-    """Search request payload supporting dynamic topology and multiple ranking algorithms."""
+    """Search request payload supporting dynamic topology, spam mode, and multiple ranking algorithms."""
     dataset_id: str = "nlp"
     query: str
     algorithm_mode: str = Field(
@@ -43,6 +43,7 @@ class SearchRequest(BaseModel):
     custom_edges: Optional[List[EdgeModel]] = None  # Topology sandbox support
     weight_pagerank: float = 0.5                     # Only applicable for hybrid_linear
     weight_rag: float = 0.5                          # Only applicable for hybrid_linear
+    include_spam: bool = False                       # Optional dirty-data / adversarial spam toggle
 
 
 class NodeResult(BaseModel):

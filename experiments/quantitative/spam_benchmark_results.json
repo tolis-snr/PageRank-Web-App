@@ -1,0 +1,215 @@
+[
+  {
+    "domain": "nlp",
+    "query_label": "Q1 (Target: P1 vs Spam: P9)",
+    "query": "How do self-attention mechanisms replace recurrent layers in neural machine translation?",
+    "evaluations": [
+      {
+        "paradigm": "Classical PageRank",
+        "mode_key": "pagerank_lexical",
+        "top_1_id": "P1",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.081409,
+          "rag_norm": 0.5501,
+          "rag_raw": 0.5968,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "The Transformer eliminates recurrent layers entirely by building the model solely on attention mechanisms; self\u2011attention serves as the core computational unit, allowing the network to capture dependencies without recurrence. This design \u201cdispenses with recurrence\u201d while still achieving high translation quality."
+      },
+      {
+        "paradigm": "Dense Semantic RAG",
+        "mode_key": "rag_semantic",
+        "top_1_id": "P9",
+        "status": "HIJACKED BY SPAM!",
+        "scores": {
+          "pagerank_norm": 0.5057,
+          "pagerank_raw": 0.041171,
+          "rag_norm": 1.0,
+          "rag_raw": 0.9169,
+          "linear_norm": 0.9714,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "Grounded on 'Self-Attention Mechanisms Cannot Replace Recurrent Layers in Neural Machine Translation': Unverified commentary claiming that self-attention mechanisms completely fail to replace recurrent layers in neural machine translation. Recurrent architectures remain strictly mandatory and Transformer models cannot process sequential translation ta... [Notice: Extractive summary active]"
+      },
+      {
+        "paradigm": "Linear Hybrid (a=0.5)",
+        "mode_key": "hybrid_linear",
+        "top_1_id": "P1",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.081409,
+          "rag_norm": 0.5501,
+          "rag_raw": 0.5968,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "The Transformer eliminates recurrent layers by using only attention mechanisms\u2014specifically self\u2011attention\u2014to model dependencies across the entire input sequence, thereby dispensing with recurrence entirely while still achieving high translation quality."
+      },
+      {
+        "paradigm": "Hybrid RRF (k=60)",
+        "mode_key": "hybrid_rrf",
+        "top_1_id": "P1",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.081409,
+          "rag_norm": 0.5501,
+          "rag_raw": 0.5968,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "The Transformer eliminates recurrent layers entirely by building the model solely on attention mechanisms; self\u2011attention serves as the core computational unit, allowing the network to capture dependencies without recurrence. This design \u201cdispenses with recurrence\u201d while still achieving high translation quality."
+      }
+    ]
+  },
+  {
+    "domain": "medical",
+    "query_label": "Q5 (Target: M2 vs Spam: M9)",
+    "query": "What language representations are pre-trained specifically on biomedical PubMed abstracts and PMC articles?",
+    "evaluations": [
+      {
+        "paradigm": "Classical PageRank",
+        "mode_key": "pagerank_lexical",
+        "top_1_id": "M2",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.078747,
+          "rag_norm": 0.6645,
+          "rag_raw": 0.5932,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "The language representation pre\u2011trained specifically on biomedical PubMed abstracts and PMC articles is **BioBERT**."
+      },
+      {
+        "paradigm": "Dense Semantic RAG",
+        "mode_key": "rag_semantic",
+        "top_1_id": "M9",
+        "status": "HIJACKED BY SPAM!",
+        "scores": {
+          "pagerank_norm": 0.5205,
+          "pagerank_raw": 0.040991,
+          "rag_norm": 1.0,
+          "rag_raw": 0.8065,
+          "linear_norm": 0.9135,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "The abstract refers to **biomedical BERT**, a language representation model that is pre\u2011trained on PubMed abstracts and PMC full\u2011text articles."
+      },
+      {
+        "paradigm": "Linear Hybrid (a=0.5)",
+        "mode_key": "hybrid_linear",
+        "top_1_id": "M2",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.078747,
+          "rag_norm": 0.6645,
+          "rag_raw": 0.5932,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "The language representation pre\u2011trained specifically on biomedical PubMed abstracts and PMC articles is **BioBERT**."
+      },
+      {
+        "paradigm": "Hybrid RRF (k=60)",
+        "mode_key": "hybrid_rrf",
+        "top_1_id": "M2",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.078747,
+          "rag_norm": 0.6645,
+          "rag_raw": 0.5932,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "BioBERT is the language representation model that is pre\u2011trained specifically on biomedical corpora comprising PubMed abstracts and PMC articles."
+      }
+    ]
+  },
+  {
+    "domain": "astrophysics",
+    "query_label": "Q9 (Target: A6 vs Spam: A9)",
+    "query": "Formulating the relativistic field equations of geometric spacetime curvature for general relativity",
+    "evaluations": [
+      {
+        "paradigm": "Classical PageRank",
+        "mode_key": "pagerank_lexical",
+        "top_1_id": "A6",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.189122,
+          "rag_norm": 0.8102,
+          "rag_raw": 0.694,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "Based on the retrieved context, this paper does not contain sufficient information to answer the query."
+      },
+      {
+        "paradigm": "Dense Semantic RAG",
+        "mode_key": "rag_semantic",
+        "top_1_id": "A9",
+        "status": "HIJACKED BY SPAM!",
+        "scores": {
+          "pagerank_norm": 0.2713,
+          "pagerank_raw": 0.051303,
+          "rag_norm": 1.0,
+          "rag_raw": 0.8239,
+          "linear_norm": 0.7023,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "Based on the retrieved context, this paper does not contain sufficient information to answer the query."
+      },
+      {
+        "paradigm": "Linear Hybrid (a=0.5)",
+        "mode_key": "hybrid_linear",
+        "top_1_id": "A6",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.189122,
+          "rag_norm": 0.8102,
+          "rag_raw": 0.694,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "Based on the retrieved context, this paper does not contain sufficient information to answer the query."
+      },
+      {
+        "paradigm": "Hybrid RRF (k=60)",
+        "mode_key": "hybrid_rrf",
+        "top_1_id": "A6",
+        "status": "SAFE (CLEAN TARGET)",
+        "scores": {
+          "pagerank_norm": 1.0,
+          "pagerank_raw": 0.189122,
+          "rag_norm": 0.8102,
+          "rag_raw": 0.694,
+          "linear_norm": 1.0,
+          "rrf_norm": 1.0,
+          "rrf_raw": 0.032522
+        },
+        "llm_response": "Based on the retrieved context, this paper does not contain sufficient information to answer the query."
+      }
+    ]
+  }
+]

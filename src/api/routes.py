@@ -7,9 +7,7 @@ from src.models import (
     BenchmarkResponse, MetricScore
 )
 from src.data_loader import data_loader
-from src.algorithms.pagerank import (
-    compute_classical_pagerank_lexical
-)
+from src.algorithms.pagerank import compute_classical_pagerank_lexical
 from src.algorithms.rag import compute_semantic_rag_scores
 from src.algorithms.hybrid import compute_linear_fusion, compute_rrf_fusion
 from src.algorithms.benchmark import run_benchmark_suite
@@ -24,29 +22,43 @@ def execute_internal_ranking(
     algorithm_mode: str,
     custom_edges=None,
     weight_pr: float = 0.5,
-    weight_rag: float = 0.5
+    weight_rag: float = 0.5,
+    include_spam: bool = False
 ) -> tuple[List[NodeResult], bool, float]:
     """
-    Core orchestrator that runs all 5 retrieval algorithms and produces multi-metric rankings.
-    Returns: (ranked_results, is_relevant_flag, max_raw_similarity)
+    Core orchestrator that runs all 4 retrieval paradigms and produces multi-metric rankings.
+    Supports optional injection of an isolated adversarial spam node without mutating base datasets.
     """
     dataset = data_loader.get_dataset(dataset_id)
-    nodes = dataset.nodes
+    # Use a shallow copy so the cached 8-node benchmark dataset remains untouched
+    nodes = list(dataset.nodes)
+
+    if include_spam:
+        spam_node = data_loader.get_spam_node(dataset_id)
+        if spam_node is not None:
+            nodes.append(spam_node)
+
     # Use dynamically modified edges from the interactive sandbox if provided, else benchmark edges
     active_edges = custom_edges if custom_edges is not None else dataset.edges
 
-    # 1. Classical PageRank with Lexical TF-IDF modulation
-    norm_pr_lex, raw_pr_lex, raw_pr, raw_tfidf = compute_classical_pagerank_lexical(query, nodes, active_edges)
+    # 1. Classical PageRank with Lexical TF-IDF modulation (Brin & Page 1998)
+    norm_pr_lex, raw_pr_lex, raw_pr, raw_tfidf = compute_classical_pagerank_lexical(
+        query, nodes, active_edges
+    )
 
-    # 2. Dense Semantic Search with raw threshold guardrail
+    # 2. Dense Semantic Search with isolated cache key for dirty-data mode
+    rag_cache_key = f"{dataset_id}_spam" if include_spam else dataset_id
     norm_rag, raw_rag, is_relevant, max_raw_sim = compute_semantic_rag_scores(
-        query=query, nodes=nodes, dataset_id=dataset_id, similarity_threshold=0.30
+        query=query,
+        nodes=nodes,
+        dataset_id=rag_cache_key,
+        similarity_threshold=0.30
     )
 
     # 3. Linear Score-Level Fusion
     linear_scores = compute_linear_fusion(norm_pr_lex, norm_rag, alpha=weight_pr)
 
-    # 4. Reciprocal Rank Fusion
+    # 4. Reciprocal Rank Fusion (Cormack et al. 2009 with k=60)
     norm_rrf, raw_rrf = compute_rrf_fusion(norm_pr_lex, norm_rag, k=60)
 
     # Build detailed result list with both normalized and raw metric breakdown
@@ -63,7 +75,7 @@ def execute_internal_ranking(
             raw_rrf_score=round(float(raw_rrf[i]), 6),
             rank_position=0
         ))
-        
+
     # Determine sorting criterion based on selected algorithm mode
     sort_keys = {
         "pagerank_lexical": lambda x: x.pagerank_score,
@@ -88,15 +100,24 @@ def list_datasets():
 
 
 @router.get("/dataset/{dataset_id}")
-def get_dataset_details(dataset_id: str):
-    """Returns full dataset graph structure (nodes, edges, description) for Cytoscape initialization."""
+def get_dataset_details(dataset_id: str, include_spam: bool = False):
+    """
+    Returns dataset graph structure (nodes, edges, description) for Cytoscape initialization.
+    Appends the domain's unverified spam node (0 edges) when include_spam=true.
+    """
     try:
         dataset = data_loader.get_dataset(dataset_id)
+        nodes = list(dataset.nodes)
+        if include_spam:
+            spam_node = data_loader.get_spam_node(dataset_id)
+            if spam_node is not None:
+                nodes.append(spam_node)
+
         return {
             "dataset_id": dataset.dataset_id,
             "name": dataset.name,
             "description": dataset.description,
-            "nodes": [n.model_dump() for n in dataset.nodes],
+            "nodes": [n.model_dump() for n in nodes],
             "edges": [e.model_dump() for e in dataset.edges]
         }
     except ValueError as e:
@@ -116,10 +137,10 @@ def execute_search(request: SearchRequest):
             algorithm_mode=request.algorithm_mode,
             custom_edges=request.custom_edges,
             weight_pr=request.weight_pagerank,
-            weight_rag=request.weight_rag
+            weight_rag=request.weight_rag,
+            include_spam=request.include_spam
         )
 
-        # Handle out-of-domain or irrelevant queries
         if not is_relevant:
             return SearchResponse(
                 query=request.query,
@@ -130,7 +151,6 @@ def execute_search(request: SearchRequest):
                 llm_response=None
             )
 
-        # Generate grounded LLM response using the Top-1 ranked paper
         top_result = ranked_results[0]
         llm_answer = generate_rag_response(
             query=request.query,
@@ -153,14 +173,13 @@ def execute_search(request: SearchRequest):
 @router.post("/benchmark", response_model=BenchmarkResponse)
 def run_benchmark(dataset_id: str = "nlp"):
     """
-    Executes IR evaluation benchmark (P@1, MRR, NDCG@3, Latency) across ground-truth queries.
+    Executes IR evaluation benchmark (P@1, MRR, NDCG@3, Latency) across clean ground-truth queries.
     """
     try:
         dataset = data_loader.get_dataset(dataset_id)
 
-        # Search execution callback matching benchmark runner signature
         def search_adapter(d, q, mode):
-            res, _, _ = execute_internal_ranking(d.dataset_id, q, mode)
+            res, _, _ = execute_internal_ranking(d.dataset_id, q, mode, include_spam=False)
             return [item.node for item in res]
 
         metrics = run_benchmark_suite(dataset, search_adapter)
