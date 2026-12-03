@@ -50,3 +50,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Queries
+queries.md

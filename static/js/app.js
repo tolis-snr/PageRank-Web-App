@@ -77,11 +77,35 @@ function setupEventListeners() {
     document.getElementById("btnOpenBenchmark").addEventListener("click", openBenchmarkModal);
     document.getElementById("btnCloseBenchmark").addEventListener("click", closeBenchmarkModal);
 
-    // Reset to Benchmark Graph
+    // Reset to Benchmark Graph: Keep query text, clear stale inspection & LLM panels
     document.getElementById("btnResetGraph").addEventListener("click", async () => {
         customEdges = null;
         pendingSourceNodeId = null;
+        lastSearchResults = [];
         updateSandboxStatus(false);
+        resetPanels(false);
+        await loadDatasetGraph(currentDatasetId);
+    });
+
+    // Dataset Selector Change: Clear query and all result panels
+    document.getElementById("datasetSelect").addEventListener("change", async (e) => {
+        currentDatasetId = e.target.value;
+        customEdges = null;
+        pendingSourceNodeId = null;
+        lastSearchResults = [];
+        updateSandboxStatus(false);
+        resetPanels(true);
+        await loadDatasetGraph(currentDatasetId);
+    });
+
+    // Dirty Data / Adversarial Spam Mode Toggle: Keep query text for instant re-testing
+    document.getElementById("chkIncludeSpam").addEventListener("change", async (e) => {
+        includeSpam = e.target.checked;
+        customEdges = null;
+        pendingSourceNodeId = null;
+        lastSearchResults = [];
+        updateSandboxStatus(false);
+        resetPanels(false);
         await loadDatasetGraph(currentDatasetId);
     });
 }
@@ -378,6 +402,8 @@ function handleSearchResponse(data) {
     const responseBox = document.getElementById("llmResponseContent");
 
     if (!data.is_relevant) {
+        resetPanels(false);
+        resetGraphVisuals();
         badge.className = "text-xs bg-red-100 text-red-700 font-medium px-2.5 py-0.5 rounded-full";
         badge.innerText = "Rejected (Low Similarity)";
         citation.innerText = "";
@@ -497,4 +523,44 @@ async function openBenchmarkModal() {
 
 function closeBenchmarkModal() {
     document.getElementById("benchmarkModal").classList.add("hidden");
+}
+
+// Reset Inspection and LLM UI panels to clean initial state
+function resetPanels(clearQuery = false) {
+    if (clearQuery) {
+        document.getElementById("queryInput").value = "";
+    }
+
+    // Reset Paper Inspection Panel
+    const badgeEl = document.getElementById("detailBadge");
+    badgeEl.className = "text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono";
+    badgeEl.innerText = "Click a node";
+    document.getElementById("detailTitle").innerText = "No paper selected";
+    document.getElementById("detailAbstract").innerText =
+        "Select a node in the citation graph to view its title, abstract, and score breakdown.";
+
+    document.getElementById("valPrScore").innerText = "0.0000";
+    document.getElementById("barPr").style.width = "0%";
+    document.getElementById("valRagScore").innerText = "0.0000";
+    document.getElementById("barRag").style.width = "0%";
+    document.getElementById("valRrfScore").innerText = "0.0000";
+    document.getElementById("barRrf").style.width = "0%";
+
+    // Reset Grounded LLM Card
+    const llmBadge = document.getElementById("llmStatusBadge");
+    llmBadge.className = "text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-0.5 rounded-full";
+    llmBadge.innerText = "Awaiting Query";
+    document.getElementById("llmPaperCitation").innerText = "";
+    document.getElementById("llmResponseContent").innerText =
+        "Execute a search query to view the factual synthesis strictly grounded on the Top-1 retrieved paper.";
+}
+
+// Revert Cytoscape nodes to default uniform diameter and remove winner highlight
+function resetGraphVisuals() {
+    if (!cy) return;
+    cy.nodes().removeClass("top-ranked");
+    cy.nodes().style({
+        "width": "42px",
+        "height": "42px"
+    });
 }

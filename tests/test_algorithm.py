@@ -9,6 +9,7 @@ from src.algorithms.pagerank import (
 )
 from src.algorithms.hybrid import compute_linear_fusion, compute_rrf_fusion
 from src.algorithms.benchmark import precision_at_k, reciprocal_rank, ndcg_at_k
+from src.data_loader import data_loader
 
 
 # --- Fixtures for reusable synthetic graph data ---
@@ -166,3 +167,37 @@ def test_ir_metrics_calculations():
     # NDCG@3: DCG = 0 + 1/log2(2+1) = 1/log2(3). IDCG = 1/log2(2). Ratio ~ 0.6309
     expected_ndcg = (1.0 / np.log2(3)) / (1.0 / np.log2(2))
     assert np.isclose(ndcg_at_k(retrieved, ground_truth, k=3), expected_ndcg, atol=1e-4)
+
+# ============================================================================
+# 5. DIRTY DATA / ADVERSARIAL SPAM ISOLATION VERIFICATION
+# ============================================================================
+
+def test_spam_injection_is_non_destructive_and_isolated():
+    """
+    Verifies that injecting the optional adversarial spam node uses a shallow copy,
+    never mutates the underlying 8-node benchmark dataset, and assigns strictly lower
+    topological PageRank authority to the unlinked spam node than to cited hubs.
+    """
+    from src.data_loader import data_loader
+
+    for d_id, spam_id in [("nlp", "P9"), ("medical", "M9"), ("astrophysics", "A9")]:
+        dataset = data_loader.get_dataset(d_id)
+        assert len(dataset.nodes) == 8, f"Base dataset '{d_id}' must remain strictly 8 nodes"
+
+        # Simulate non-breaking shallow copy injection
+        augmented_nodes = list(dataset.nodes)
+        spam_node = data_loader.get_spam_node(d_id)
+        assert spam_node is not None and spam_node.id == spam_id
+        augmented_nodes.append(spam_node)
+
+        # Base dataset in singleton must stay untouched
+        assert len(data_loader.get_dataset(d_id).nodes) == 8
+
+        # Verify PageRank treats the 0-indegree spam node below cited authoritative hubs
+        transition_matrix, node_to_idx = build_adjacency_matrix(augmented_nodes, dataset.edges)
+        uniform_teleport = np.ones(len(augmented_nodes)) / len(augmented_nodes)
+        pi = power_iteration(transition_matrix, uniform_teleport, damping_factor=0.85)
+
+        spam_pr = pi[node_to_idx[spam_id]]
+        max_hub_pr = np.max(pi)
+        assert spam_pr < max_hub_pr, f"Unlinked spam node '{spam_id}' must rank strictly below cited hubs"

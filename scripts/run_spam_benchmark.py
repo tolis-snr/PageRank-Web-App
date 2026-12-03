@@ -5,6 +5,7 @@ Evaluates robustness of all 4 retrieval paradigms when unverified semantic spam 
 """
 import os
 import json
+import time
 from src.api.routes import execute_internal_ranking
 from src.algorithms.llm import generate_rag_response
 
@@ -75,6 +76,7 @@ def run_spam_evaluation():
                 top_paper_title=top.node.title,
                 top_paper_abstract=top.node.abstract
             )
+            time.sleep(1.5)  # Avoid overwhelming the LLM API with rapid-fire requests
 
             print(f"  [{mode_label:<22}] -> Top-1: {top_id} ({status})")
             print(
